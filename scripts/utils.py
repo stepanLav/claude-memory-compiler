@@ -160,6 +160,57 @@ def wiki_article_exists(link: str) -> bool:
 
 # ── Wiki content helpers ──────────────────────────────────────────────
 
+def shorten_summary(text: str, limit: int) -> str:
+    """Cut a summary to `limit` chars at a clause end, never inside code or brackets."""
+    if len(text) <= limit:
+        return text
+    clauses, commas, words = [], [], []
+    depth, in_code = 0, False
+    for i, ch in enumerate(text[:limit]):
+        if ch == "`":
+            in_code = not in_code
+        elif not in_code and ch in "([{":
+            depth += 1
+        elif not in_code and ch in ")]}":
+            depth = max(0, depth - 1)
+        if in_code or depth:
+            continue
+        if text.startswith(("; ", ". ", " — "), i):
+            clauses.append(i)
+        elif text.startswith((", ", ": "), i):
+            commas.append(i)
+        elif ch == " ":
+            words.append(i)
+    # A cut in the first 40% would drop too much; try the next kind of boundary.
+    for cuts in (clauses, commas):
+        if cuts and cuts[-1] >= limit * 0.4:
+            return text[: cuts[-1]].rstrip()
+    return text[: words[-1] if words else limit - 1].rstrip() + "…"
+
+
+def compact_index(index_md: str, limit: int) -> str:
+    """Shorten the summaries in the index table and drop its column padding."""
+    lines = []
+    for line in compact_table_whitespace(index_md).splitlines():
+        cells = re.split(r"(?<!\\)\|", line)
+        if line.startswith("| [[") and len(cells) == 6:
+            cells[2] = f" {shorten_summary(cells[2].strip(), limit)} "
+            line = "|".join(cells)
+        lines.append(line)
+    return "\n".join(lines) + "\n"
+
+
+def compact_index_file(limit: int) -> tuple[int, int]:
+    """Compact the index on disk. Returns its size in chars before and after."""
+    if not INDEX_FILE.exists():
+        return 0, 0
+    before = INDEX_FILE.read_text(encoding="utf-8")
+    after = compact_index(before, limit)
+    if after != before:
+        INDEX_FILE.write_text(after, encoding="utf-8")
+    return len(before), len(after)
+
+
 def read_wiki_index() -> str:
     """Read the knowledge base index file."""
     if INDEX_FILE.exists():

@@ -66,3 +66,7 @@ def now_iso() -> str:
 def today_iso() -> str:
     """Current date in ISO 8601 format."""
     return datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d")
+
+# The index is sent in full with every compile, so each summary is capped.
+# Details belong in the article itself, which is what search indexes.
+INDEX_SUMMARY_MAX_CHARS = 200

@@ -15,7 +15,7 @@ def test_prompt_does_not_inline_article_bodies():
         timestamp="2026-10-19T12:00:00+03:00",
     )
     assert "SECRET_ARTICLE_BODY_A" not in prompt
-    assert "concepts/a.md" in prompt  # the slug list is still there
+    assert "[[concepts/a]]" in prompt  # the article is known from the index
     assert "Read" in prompt  # the model is told to read articles on demand
 
 

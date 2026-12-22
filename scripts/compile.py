@@ -29,12 +29,14 @@ from config import (
     CONNECTIONS_DIR,
     DAILY_DIR,
     FALLBACK_MODEL,
+    INDEX_SUMMARY_MAX_CHARS,
     KNOWLEDGE_DIR,
     now_iso,
 )
 from utils import (
     refresh_search_index,
     acquire_compile_lock,
+    compact_index_file,
     compact_table_whitespace,
     file_hash,
     list_raw_files,
@@ -61,7 +63,8 @@ def build_prompt(
 ) -> str:
     """Assemble the compile prompt.
 
-    Existing articles are listed by path only. The agent has Read/Glob/Grep
+    Existing articles are known from the index; only articles missing from it
+    are listed separately. The agent has Read/Glob/Grep
     and reads the handful it needs. Inlining every article body (as this
     script used to do) grew the prompt linearly with the knowledge base and
     reached ~880k tokens per call at 433 articles, where it stopped working.
@@ -70,7 +73,14 @@ def build_prompt(
     domain_compact = compact_table_whitespace(domain_wiki_index) if domain_wiki_index else ""
 
     if existing_articles:
-        article_list = "\n".join(f"- {rel}" for rel in sorted(existing_articles))
+        unindexed = [
+            rel for rel in sorted(existing_articles) if f"[[{rel.removesuffix('.md')}]]" not in wiki_index
+        ]
+        article_list = (
+            "Missing from the index above (add a row for each):\n" + "\n".join(f"- {rel}" for rel in unindexed)
+            if unindexed
+            else "All of them are listed in the index above; `[[concepts/x]]` is the file `concepts/x.md`."
+        )
         existing_section = (
             f"{len(existing_articles)} articles exist under `{KNOWLEDGE_DIR}`. Their bodies are "
             "NOT included here. Before you update an article, or decide whether a concept "
@@ -128,6 +138,8 @@ Read the daily log above and compile it into wiki articles following the schema 
    - Check the index summaries above for likely matches before creating a near-duplicate
 5. **Update knowledge/index.md** - Add new entries to the table
    - Each entry: `| [[path/slug]] | One-line summary | source-file | {timestamp[:10]} |`
+   - Keep every summary under {INDEX_SUMMARY_MAX_CHARS} characters: what the article is about, not its details
+   - When you update an article, rewrite its summary if needed; never append to it
 6. **Cross-link with domain wiki** - If an article covers a topic matching a page in the
    Domain Wiki Index above, add a `## Wiki Context` section at the bottom with a relative
    link (relative to the article file), e.g.: `- [XCM](../../../wiki/concepts/xcm.md) — domain overview of Cross-Consensus Messaging`
@@ -195,7 +207,7 @@ async def compile_daily_log(log_path: Path, state: dict) -> float:
         existing_articles=existing,
         timestamp=now_iso(),
     )
-    print(f"  Prompt: {len(prompt):,} chars, {len(existing)} existing articles listed")
+    print(f"  Prompt: {len(prompt):,} chars, {len(existing)} existing articles")
 
     cost = 0.0
     stderr_lines: list[str] = []
@@ -311,6 +323,9 @@ def main():
             cost = asyncio.run(compile_daily_log(log_path, state))
             total_cost += cost
             print("  Done.")
+
+        before, after = compact_index_file(INDEX_SUMMARY_MAX_CHARS)
+        print(f"\nIndex: {before:,} -> {after:,} chars")
 
         articles = list_wiki_articles()
         print(f"\nCompilation complete. Total cost: ${total_cost:.2f}")

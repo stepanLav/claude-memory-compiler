@@ -95,6 +95,8 @@ Format:
 | [[connections/auth-and-webhooks]] | Token verification patterns shared across Supabase auth and Stripe webhooks | daily/2026-04-02.md, daily/2026-04-04.md | 2026-04-04 |
 ```
 
+Keep each summary under 200 characters: say what the article is about and leave details to the article. When an article is updated, rewrite its summary instead of appending to it. `compile.py` trims longer summaries after every run.
+
 ### `knowledge/log.md` - Build Log
 
 Append-only chronological record of every compile, query, and lint operation.
