@@ -491,7 +491,7 @@ uv run python scripts/lint.py                    # all checks
 uv run python scripts/lint.py --structural-only  # skip LLM check (free)
 ```
 
-Reports saved to `reports/lint-YYYY-MM-DD.md`.
+The report is saved to `reports/lint-YYYY-MM-DD.md`; older reports are deleted, and article names are plain code rather than wikilinks so the report stays out of the Obsidian graph.
 
 ---
 

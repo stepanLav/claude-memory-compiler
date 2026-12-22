@@ -146,8 +146,10 @@ def slugify(text: str) -> str:
 # ── Wikilink helpers ──────────────────────────────────────────────────
 
 def extract_wikilinks(content: str) -> list[str]:
-    """Extract all [[wikilinks]] from markdown content."""
-    return re.findall(r"\[\[([^\]]+)\]\]", content)
+    """Extract [[wikilink]] targets, skipping code and dropping aliases and headings."""
+    text = re.sub(r"```.*?```", "", content, flags=re.S)
+    text = re.sub(r"`[^`\n]*`", "", text)
+    return re.findall(r"\[\[([^\]|#\\]+)[^\]]*\]\]", text)
 
 
 def wiki_article_exists(link: str) -> bool:

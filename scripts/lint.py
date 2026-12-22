@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import re
 from pathlib import Path
 
 from config import AGENT_EXTRA_ARGS, AGENT_SETTING_SOURCES, COMPILE_MODEL, FALLBACK_MODEL, KNOWLEDGE_DIR, REPORTS_DIR, now_iso, today_iso
@@ -253,7 +254,20 @@ def generate_report(all_issues: list[dict]) -> str:
         lines.append("All checks passed. Knowledge base is healthy.")
         lines.append("")
 
-    return "\n".join(lines)
+    # Plain code instead of [[links]]: a report links to every article, which
+    # makes it a hub that swamps the Obsidian graph.
+    return re.sub(r"\[\[([^\]]+)\]\]", r"`\1`", "\n".join(lines))
+
+
+def save_report(report: str, reports_dir: Path = REPORTS_DIR) -> Path:
+    """Write today's report and delete the older ones; only the latest is kept."""
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    report_path = reports_dir / f"lint-{today_iso()}.md"
+    report_path.write_text(report, encoding="utf-8")
+    for old in reports_dir.glob("lint-*.md"):
+        if old != report_path:
+            old.unlink()
+    return report_path
 
 
 def main():
@@ -295,9 +309,7 @@ def main():
 
     # Generate and save report
     report = generate_report(all_issues)
-    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-    report_path = REPORTS_DIR / f"lint-{today_iso()}.md"
-    report_path.write_text(report, encoding="utf-8")
+    report_path = save_report(report)
     print(f"\nReport saved to: {report_path}")
 
     # Update state
