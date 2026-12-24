@@ -158,6 +158,11 @@ updated: 2026-04-03
 - [[daily/2026-04-03.md]] - Updated after debugging session
 ```
 
+Optional frontmatter: `agents: [name]` lists the named agents whose sessions the article came from.
+A session belongs to an agent when its start directory, or a parent, holds a `.memory-agent` file with
+the agent's name (lowercase letters, digits, `-`, `_`). Its daily log heading then reads
+`### Session (HH:MM) · agent: name`.
+
 ### Connection Articles (`knowledge/connections/`)
 
 Cross-cutting synthesis linking 2+ concepts. Created when a conversation reveals a non-obvious relationship.

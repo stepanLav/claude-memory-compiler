@@ -131,6 +131,8 @@ Read the daily log above and compile it into wiki articles following the schema 
    - Include `sources:` in frontmatter pointing to the daily log file
    - Use `[[concepts/slug]]` wikilinks to link to related concepts
    - Write in encyclopedia style - neutral, comprehensive
+   - If a session heading ends with `agent: <name>`, add that name to the `agents:` list in the
+     frontmatter of every article you create or update from it; keep names already there
 3. **Create connection articles** in `knowledge/connections/` if this log reveals non-obvious
    relationships between 2+ existing concepts
 4. **Update existing articles** if this log adds new information to concepts already in the wiki

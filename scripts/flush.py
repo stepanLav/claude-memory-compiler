@@ -6,7 +6,7 @@ pre-extracted conversation context from a .md file, uses the Claude Agent SDK
 to decide what's worth saving, and appends the result to today's daily log.
 
 Usage:
-    uv run python flush.py <context_file.md> <session_id> [end_offset]
+    uv run python flush.py <context_file.md> <session_id> [end_offset] [agent]
 
 `end_offset` is the transcript byte offset this context ends at. It is saved
 only after a successful flush, so a failed flush is retried by the next hook.
@@ -59,7 +59,7 @@ logging.basicConfig(
 )
 
 
-def append_to_daily_log(content: str, section: str = "Session") -> None:
+def append_to_daily_log(content: str, section: str = "Session", agent: str | None = None) -> None:
     """Append content to today's daily log."""
     today = datetime.now(timezone.utc).astimezone()
     log_path = DAILY_DIR / f"{today.strftime('%Y-%m-%d')}.md"
@@ -72,7 +72,8 @@ def append_to_daily_log(content: str, section: str = "Session") -> None:
         )
 
     time_str = today.strftime("%H:%M")
-    entry = f"### {section} ({time_str})\n\n{content}\n\n"
+    label = f" · agent: {agent}" if agent else ""
+    entry = f"### {section} ({time_str}){label}\n\n{content}\n\n"
 
     with open(log_path, "a", encoding="utf-8") as f:
         f.write(entry)
@@ -294,12 +295,13 @@ def maybe_trigger_compilation() -> None:
 
 def main():
     if len(sys.argv) < 3:
-        logging.error("Usage: %s <context_file.md> <session_id>", sys.argv[0])
+        logging.error("Usage: %s <context_file.md> <session_id> [end_offset] [agent]", sys.argv[0])
         sys.exit(1)
 
     context_file = Path(sys.argv[1])
     session_id = sys.argv[2]
     end_offset = int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3].isdigit() else None
+    agent = sys.argv[4] if len(sys.argv) > 4 else None
 
     logging.info("flush.py started for session %s, context: %s", session_id, context_file)
 
@@ -341,7 +343,7 @@ def main():
         )
     else:
         logging.info("Result: saved to daily log (%d chars)", len(response))
-        append_to_daily_log(response, "Session")
+        append_to_daily_log(response, "Session", agent)
 
     # Clean up context file
     context_file.unlink(missing_ok=True)
